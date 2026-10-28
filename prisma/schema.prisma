@@ -1,0 +1,153 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+enum Role {
+  cliente
+  prestador
+  admin
+}
+
+enum ProviderStatus {
+  pendiente_documentos
+  en_revision
+  requiere_correcciones
+  verificado
+  rechazado
+  suspendido
+}
+
+model User {
+  id        String    @id @default(cuid())
+  clerkId   String    @unique
+  email     String?   @unique
+  firstName String?
+  lastName  String?
+  avatarUrl String?
+  role      Role      @default(cliente)
+  deletedAt DateTime?
+  createdAt DateTime  @default(now())
+  provider  ProviderProfile?
+}
+
+model ProviderProfile {
+  id     String @id @default(cuid())
+  userId String @unique
+  user   User   @relation(fields: [userId], references: [id])
+
+  // Opcionales hasta el envío (el perfil se crea vacío al registrarse como prestador)
+  legalFirstName   String?
+  legalLastName    String?
+  birthDate        DateTime?
+  idType           String?
+  idNumberHash     String?   @unique   // HMAC, nunca el número en claro
+  idNumberLast4    String?
+  phone            String?
+  phoneVerifiedAt  DateTime?
+  address          String?
+  city             String?
+  postalCode       String?
+  emergencyContact Json?
+  trades           String[] @default([])
+  yearsExperience  Int?
+  bio              String?
+  coverage         Json?
+  rates            Json?
+  availability     Json?
+  taxId            String?
+
+  status       ProviderStatus @default(pendiente_documentos)
+  statusReason String?
+  submittedAt  DateTime?
+  verifiedAt   DateTime?
+  reviewedById String?
+
+  documents  ProviderDocument[]
+  references ProviderReference[]
+  reviewLogs ReviewLog[]
+  consents   ConsentLog[]
+
+  @@index([status, submittedAt])
+}
+
+model ProviderDocument {
+  id         String          @id @default(cuid())
+  providerId String
+  provider   ProviderProfile @relation(fields: [providerId], references: [id])
+  kind       String          // id_front | id_back | selfie | proof_address | criminal_record | certificate | portfolio
+  publicId   String          @unique   // Cloudinary (type authenticated)
+  format     String
+  status     String          @default("pendiente")  // pendiente | aprobado | rechazado
+  note       String?
+  expiresAt  DateTime?
+  createdAt  DateTime        @default(now())
+  accessLogs DocumentAccessLog[]
+
+  @@index([providerId, kind])
+}
+
+model ProviderReference {
+  id           String          @id @default(cuid())
+  providerId   String
+  provider     ProviderProfile @relation(fields: [providerId], references: [id])
+  name         String
+  relationship String
+  phone        String
+  contactedAt  DateTime?
+  result       String?         // positiva | negativa | sin_respuesta
+
+  @@index([providerId])
+}
+
+model ReviewLog {
+  id         String          @id @default(cuid())
+  providerId String
+  provider   ProviderProfile @relation(fields: [providerId], references: [id])
+  adminId    String
+  action     String          // enviado | aprobado | rechazado | correcciones | suspendido | nota
+  note       String?
+  createdAt  DateTime        @default(now())
+
+  @@index([providerId])
+}
+
+model ConsentLog {
+  id         String          @id @default(cuid())
+  providerId String
+  provider   ProviderProfile @relation(fields: [providerId], references: [id])
+  ip         String
+  userAgent  String
+  consent    Json
+  createdAt  DateTime        @default(now())
+  @@index([providerId])
+}
+
+model DocumentAccessLog {
+  id         String           @id @default(cuid())
+  documentId String
+  document   ProviderDocument @relation(fields: [documentId], references: [id])
+  adminId    String
+  createdAt  DateTime         @default(now())
+  @@index([documentId])
+}
+
+model ClerkEvent {
+ id String @id
+ type String
+ createdAt DateTime @default(now())
+}
+model Outbox {
+ id String @id @default(cuid())
+ kind String
+ payload Json
+ attempts Int @default(0)
+ createdAt DateTime @default(now())
+ sentAt DateTime?
+ @@index([sentAt, createdAt])
+}
