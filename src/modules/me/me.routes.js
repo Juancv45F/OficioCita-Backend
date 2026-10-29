@@ -22,6 +22,7 @@ meRouter.get("/", async (req, res) => {
       lastName: true,
       avatarUrl: true,
       role: true,
+      legalAcceptedAt: true,
       provider: { select: { status: true, statusReason: true } },
     },
   });

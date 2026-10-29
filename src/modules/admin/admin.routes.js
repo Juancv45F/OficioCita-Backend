@@ -152,10 +152,6 @@ adminRouter.post("/providers/:id/approve", async (req, res) => {
   if (!docsOk)
     throw new AppError(400, "Hay documentos obligatorios sin aprobar");
 
-  const refsOk =
-    p.references.filter((r) => r.result === "positiva").length >= 2;
-  if (!refsOk) throw new AppError(400, "Se requieren 2 referencias positivas");
-
   await setProviderStatus({
     providerId: p.id,
     clerkId: p.user.clerkId,

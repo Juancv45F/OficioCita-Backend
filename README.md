@@ -14,7 +14,7 @@ La API escucha en `http://localhost:4000`. El archivo `.env` local fue configura
 
 Proyecto Supabase: [OficioCita](https://supabase.com/dashboard/project/hexdpamlcvbnhpkbzzjv). Aplicación Clerk: [OficioCita, desarrollo](https://dashboard.clerk.com/apps/app_3LFV5CJqkH8ANBsxtqLaclmZepf/instances/ins_3LFV57KzTvoCe4PyokVjSeDf6h4).
 
-Las migraciones iniciales ya se aplicaron mediante el plugin de Supabase. El SQL de las tablas está en `supabase/migrations/`. La cuenta `oficiocita_api` tiene acceso a los datos de estas nueve tablas, sin permisos para crear bases, roles ni tablas. No uses esta cuenta para ejecutar futuras migraciones: usa el propietario del proyecto desde Supabase. Conserva `ID_HASH_SECRET`; cambiarlo rompe la detección de identificaciones duplicadas.
+Las migraciones iniciales ya se aplicaron mediante el plugin de Supabase. El SQL de las tablas está en `supabase/migrations/`. La cuenta `oficiocita_api` tiene acceso a los datos de estas tablas (incluida `Appointment`, desde `202610280001_appointments_legal.sql`), sin permisos para crear bases, roles ni tablas. No uses esta cuenta para ejecutar futuras migraciones: usa el propietario del proyecto desde Supabase. Conserva `ID_HASH_SECRET`; cambiarlo rompe la detección de identificaciones duplicadas.
 
 ## Rutas
 

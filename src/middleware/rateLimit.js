@@ -3,7 +3,7 @@ const rateLimit = require("express-rate-limit");
 
 const apiLimiter = rateLimit({
   windowMs: 60_000,
-  limit: 120,
+  limit: 300,
   standardHeaders: true,
   legacyHeaders: false,
 });

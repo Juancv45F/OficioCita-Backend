@@ -14,6 +14,14 @@ enum Role {
   admin
 }
 
+enum AppointmentStatus {
+  pendiente
+  confirmada
+  rechazada
+  cancelada
+  completada
+}
+
 enum ProviderStatus {
   pendiente_documentos
   en_revision
@@ -33,7 +41,11 @@ model User {
   role      Role      @default(cliente)
   deletedAt DateTime?
   createdAt DateTime  @default(now())
+  // Aceptación de términos y aviso de privacidad (fecha que registra Clerk al crear la cuenta)
+  legalAcceptedAt DateTime?
+  legalVersion    String?
   provider  ProviderProfile?
+  appointments Appointment[]
 }
 
 model ProviderProfile {
@@ -72,6 +84,7 @@ model ProviderProfile {
   references ProviderReference[]
   reviewLogs ReviewLog[]
   consents   ConsentLog[]
+  appointments Appointment[]
 
   @@index([status, submittedAt])
 }
@@ -115,6 +128,27 @@ model ReviewLog {
   createdAt  DateTime        @default(now())
 
   @@index([providerId])
+}
+
+// Cualquier usuario (incluso un prestador aún no verificado) puede pedir citas;
+// solo los prestadores verificados pueden recibirlas.
+model Appointment {
+  id           String            @id @default(cuid())
+  clientId     String
+  client       User              @relation(fields: [clientId], references: [id])
+  providerId   String
+  provider     ProviderProfile   @relation(fields: [providerId], references: [id], onDelete: Cascade)
+  service      String
+  description  String
+  address      String
+  scheduledAt  DateTime
+  status       AppointmentStatus @default(pendiente)
+  statusReason String?
+  createdAt    DateTime          @default(now())
+  updatedAt    DateTime          @updatedAt
+
+  @@index([clientId, scheduledAt])
+  @@index([providerId, scheduledAt])
 }
 
 model ConsentLog {

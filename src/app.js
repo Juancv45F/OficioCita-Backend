@@ -11,6 +11,10 @@ const { meRouter } = require("./modules/me/me.routes");
 const { uploadsRouter } = require("./modules/uploads/uploads.routes");
 const { providersRouter } = require("./modules/providers/providers.routes");
 const { adminRouter } = require("./modules/admin/admin.routes");
+const { catalogRouter } = require("./modules/catalog/catalog.routes");
+const {
+  appointmentsRouter,
+} = require("./modules/appointments/appointments.routes");
 
 const app = express();
 
@@ -18,7 +22,7 @@ app.set("trust proxy", env.TRUST_PROXY_HOPS); // detrás de Render/Railway/Fly: 
 app.use(helmet());
 
 // La app móvil no envía Origin, así que CORS no la afecta; solo aplica al panel web admin
-app.use(cors({ origin: env.ADMIN_WEB_ORIGINS.split(",").filter(Boolean) }));
+app.use(cors());
 
 // El webhook necesita el body CRUDO: va ANTES de express.json()
 app.use(
@@ -41,6 +45,8 @@ app.use("/me", meRouter);
 app.use("/uploads", uploadsRouter);
 app.use("/providers", providersRouter);
 app.use("/admin", adminRouter);
+app.use("/catalog", catalogRouter);
+app.use("/appointments", appointmentsRouter);
 
 app.use(notFound);
 app.use(errorHandler);

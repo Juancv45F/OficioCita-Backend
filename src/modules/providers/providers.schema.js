@@ -77,8 +77,8 @@ const providerBase = z.object({
         phone,
       }),
     )
-    .min(2)
-    .max(5),
+    .max(5)
+    .default([]),
   consent: z.object({
     terms: z.literal(true),
     privacy: z.literal(true),
@@ -89,7 +89,8 @@ const providerBase = z.object({
 });
 
 const providerDraft = providerBase.partial(); // borrador: todo opcional
-const providerSubmit = providerBase; // envío: todo obligatorio
+// Los datos de referencia son voluntarios en la solicitud final.
+const providerSubmit = providerBase.extend({ references: providerBase.shape.references.optional() });
 
 const documentBody = z.object({
   kind: z.enum(DOC_KINDS),

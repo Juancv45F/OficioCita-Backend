@@ -33,7 +33,7 @@ async function setProviderStatus(o) {
       if (o.action === "aprobado") {
         const profile = await tx.providerProfile.findUnique({ where: { id: o.providerId }, include: { documents: true, references: true } });
         const docsOk = REQUIRED_DOCS.every(kind => profile.documents.some(doc => doc.kind === kind && doc.status === "aprobado" && (!doc.expiresAt || doc.expiresAt > new Date())));
-        if (!docsOk || profile.references.filter(ref => ref.result === "positiva").length < 2) throw new AppError(409, "La documentación cambió. Revisa de nuevo antes de aprobar.");
+        if (!docsOk) throw new AppError(409, "La documentación cambió. Revisa de nuevo antes de aprobar.");
       }
       await tx.reviewLog.create({
         data: {

@@ -59,11 +59,14 @@ providersRouter.put("/me/draft", validate(providerDraft), async (req, res) => {
   }
 
   const { idNumber, references, consent, ...rest } = req.body;
-  await db.$transaction(
-    async (tx) => {
+  const saveDraft = () =>
+    db.$transaction(async (tx) => {
       const changed = await tx.providerProfile.updateMany({
         where: { id: provider.id, status: { in: EDITABLE_STATUSES } },
+        // status explícito: con data vacía (p. ej. solo references) Prisma
+        // no ejecuta el UPDATE y devuelve count 0, lo que daba un falso 409.
         data: {
+          status: provider.status,
           ...rest,
           ...(idNumber && {
             idNumberHash: hashId(idNumber),
@@ -73,17 +76,29 @@ providersRouter.put("/me/draft", validate(providerDraft), async (req, res) => {
       });
       if (!changed.count)
         throw new AppError(409, "La solicitud ya no se puede editar");
-      if (references) {
+      if (references !== undefined) {
         await tx.providerReference.deleteMany({
           where: { providerId: provider.id },
         });
-        await tx.providerReference.createMany({
-          data: references.map((r) => ({ ...r, providerId: provider.id })),
-        });
+        if (references.length > 0) {
+          await tx.providerReference.createMany({
+            data: references.map((r) => ({ ...r, providerId: provider.id })),
+          });
+        }
       }
-    },
-    { isolationLevel: "Serializable" },
-  );
+    });
+
+  // Prisma reports serialization/deadlock conflicts as P2034. Draft updates
+  // replace the same fields and references transactionally, so retry briefly.
+  for (let attempt = 0; ; attempt += 1) {
+    try {
+      await saveDraft();
+      break;
+    } catch (error) {
+      if (error.code !== "P2034" || attempt >= 2) throw error;
+      await new Promise((resolve) => setTimeout(resolve, 40 * (attempt + 1)));
+    }
+  }
   res.json({ ok: true });
 });
 
@@ -213,7 +228,7 @@ providersRouter.post(
         await tx.providerReference.deleteMany({
           where: { providerId: provider.id },
         });
-        await tx.providerReference.createMany({
+        if (references?.length) await tx.providerReference.createMany({
           data: references.map((r) => ({ ...r, providerId: provider.id })),
         });
         await tx.consentLog.create({
@@ -224,8 +239,9 @@ providersRouter.post(
             consent: {
               ...consent,
               version: env.CONSENT_VERSION,
-              termsUrl: env.TERMS_URL,
-              privacyUrl: env.PRIVACY_URL,
+              // Si no hay URL pública, los textos viven dentro de la app.
+              termsUrl: env.TERMS_URL || "/terminos",
+              privacyUrl: env.PRIVACY_URL || "/privacidad",
             },
           },
         });
