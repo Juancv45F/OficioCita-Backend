@@ -5,3 +5,7 @@ node_modules/
 .clerk/
 *.log
 git-diagnostics-2026-09-29-1320.zip
+.vercel
+.env*
+pnpm-lock.yaml
+pnpm-workspace.yaml

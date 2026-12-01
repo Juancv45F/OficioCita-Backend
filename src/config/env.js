@@ -27,6 +27,9 @@ const schema = z.object({
     .string()
     .default("http://localhost:8081,http://localhost:3000"),
   TRUST_PROXY_HOPS: z.coerce.number().int().min(0).default(0),
+  VAPID_PUBLIC_KEY: optional,
+  VAPID_PRIVATE_KEY: optional,
+  VAPID_SUBJECT: z.string().default("mailto:soporte@oficiocita.app"),
 });
 const parsed = schema.safeParse(process.env);
 if (!parsed.success)
