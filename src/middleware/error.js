@@ -32,6 +32,9 @@ function errorHandler(err, _req, res, _next) {
         error: "La solicitud cambió durante la operación. Intenta de nuevo.",
       });
 
+  // JSON mal formado o cuerpo demasiado grande (body-parser)
+  if (err.expose && err.status >= 400 && err.status < 500)
+    return res.status(err.status).json({ error: "Solicitud inválida" });
   if (err.code === "P2002")
     return res.status(409).json({ error: "El registro ya existe." });
   if (err.code === "P2025")

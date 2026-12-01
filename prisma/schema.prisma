@@ -46,6 +46,8 @@ model User {
   legalVersion    String?
   provider  ProviderProfile?
   appointments Appointment[]
+  reviews      Review[]
+  pushSubscriptions PushSubscription[]
 }
 
 model ProviderProfile {
@@ -85,6 +87,10 @@ model ProviderProfile {
   reviewLogs ReviewLog[]
   consents   ConsentLog[]
   appointments Appointment[]
+  reviews      Review[]
+  // Se recalculan al crear o borrar una reseña
+  ratingAverage Float?
+  reviewCount   Int     @default(0)
 
   @@index([status, submittedAt])
 }
@@ -134,6 +140,7 @@ model ReviewLog {
 // solo los prestadores verificados pueden recibirlas.
 model Appointment {
   id           String            @id @default(cuid())
+  folio        String            @unique @default(dbgenerated("('OC-'::text || lpad((nextval('citas_folio_seq'::regclass))::text, 4, '0'::text))"))
   clientId     String
   client       User              @relation(fields: [clientId], references: [id])
   providerId   String
@@ -147,8 +154,41 @@ model Appointment {
   createdAt    DateTime          @default(now())
   updatedAt    DateTime          @updatedAt
 
+  review       Review?
+
   @@index([clientId, scheduledAt])
   @@index([providerId, scheduledAt])
+  @@map("citas")
+}
+
+model Review {
+  id            String          @id @default(cuid())
+  appointmentId String          @unique
+  appointment   Appointment     @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
+  providerId    String
+  provider      ProviderProfile @relation(fields: [providerId], references: [id], onDelete: Cascade)
+  authorId      String
+  author        User            @relation(fields: [authorId], references: [id])
+  rating        Int
+  comment       String
+  createdAt     DateTime        @default(now())
+
+  @@index([providerId, createdAt])
+  @@index([authorId])
+  @@map("resenas")
+}
+
+model PushSubscription {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  endpoint  String   @unique
+  p256dh    String
+  auth      String
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+  @@map("suscripciones_push")
 }
 
 model ConsentLog {

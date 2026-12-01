@@ -88,7 +88,11 @@ const providerBase = z.object({
   }),
 });
 
-const providerDraft = providerBase.partial(); // borrador: todo opcional
+// borrador: todo opcional. En zod 4, partial() conserva .default([]) y un borrador
+// sin "references" borraría las referencias guardadas; por eso se quita el default.
+const providerDraft = providerBase
+  .partial()
+  .extend({ references: providerBase.shape.references.removeDefault().optional() });
 // Los datos de referencia son voluntarios en la solicitud final.
 const providerSubmit = providerBase.extend({ references: providerBase.shape.references.optional() });
 
