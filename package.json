@@ -8,6 +8,8 @@
     "dev": "nodemon index.js",
     "test": "node --test test/*.test.js",
     "db:generate": "prisma generate",
+    "postinstall": "prisma generate",
+    "vapid:keys": "node scripts/vapid-keys.js",
     "jobs:run": "node scripts/process-outbox.js",
     "admin:grant": "node scripts/make-admin.js"
   },
@@ -15,6 +17,7 @@
   "author": "",
   "license": "ISC",
   "type": "commonjs",
+  "engines": { "node": ">=20" },
   "dependencies": {
     "@clerk/backend": "3.26.3",
     "@clerk/express": "2.1.84",
